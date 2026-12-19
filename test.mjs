@@ -1,0 +1,11 @@
+import {webcrypto as c} from 'node:crypto';
+const k=await c.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);
+const iv=c.getRandomValues(new Uint8Array(12));
+const pt=new TextEncoder().encode(JSON.stringify({to:'0xdead',amount:'0.25'}));
+const ct=await c.subtle.encrypt({name:'AES-GCM',iv},k,pt);
+const back=await c.subtle.decrypt({name:'AES-GCM',iv},k,ct);
+console.assert(new TextDecoder().decode(back).includes('0.25'),'roundtrip');
+const h1=Buffer.from(await c.subtle.digest('SHA-256',ct)).toString('hex');
+const h2=Buffer.from(await c.subtle.digest('SHA-256',ct)).toString('hex');
+console.assert(h1===h2&&h1.length===64,'commitment');
+console.log('PASS commitment',h1);

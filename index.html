@@ -1,9 +1,12 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WayangShield — Private Payroll on BNB Chain</title><style>
-*{box-sizing:border-box}body{font-family:system-ui;background:radial-gradient(900px 500px at 80% -10%,#3a2a00,#0b1020 60%);color:#f5e9c9;margin:0;padding:32px}h1{color:#f0b90b;font-size:44px;margin:0}.sub{max-width:760px;line-height:1.6}.batik{height:14px;background:repeating-linear-gradient(45deg,#f0b90b 0 12px,#7a4a00 12px 24px,#151b33 24px 36px);border-radius:8px;margin:18px 0}.card{background:#151b33cc;padding:22px;border-radius:18px;max-width:760px;border:1px solid #f0b90b55}label{display:block;margin:12px 0}input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #445;background:#0b1020;color:#fff}button{background:#f0b90b;border:0;padding:13px 22px;border-radius:10px;font-weight:800;cursor:pointer;margin:6px 6px 0 0}button:disabled{opacity:.45;cursor:not-allowed}pre{white-space:pre-wrap;word-break:break-all;background:#0b1020;padding:14px;border-radius:10px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;max-width:960px}.tile{background:#151b33;padding:16px;border-radius:14px}</style></head><body>
+<title>WayangShield — Private Payroll Intents on BNB Chain (Testnet)</title><style>
+*{box-sizing:border-box}body{font-family:system-ui;background:radial-gradient(900px 500px at 80% -10%,#3a2a00,#0b1020 60%);color:#f5e9c9;margin:0;padding:32px}h1{color:#f0b90b;font-size:44px;margin:0}.sub{max-width:760px;line-height:1.6}.batik{height:14px;background:repeating-linear-gradient(45deg,#f0b90b 0 12px,#7a4a00 12px 24px,#151b33 24px 36px);border-radius:8px;margin:18px 0}.card{background:#151b33cc;padding:22px;border-radius:18px;max-width:760px;border:1px solid #f0b90b55}label{display:block;margin:12px 0}input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #445;background:#0b1020;color:#fff}button{background:#f0b90b;border:0;padding:13px 22px;border-radius:10px;font-weight:800;cursor:pointer;margin:6px 6px 0 0}button:disabled{opacity:.45;cursor:not-allowed}pre{white-space:pre-wrap;word-break:break-all;background:#0b1020;padding:14px;border-radius:10px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;max-width:960px}.tile{background:#151b33;padding:16px;border-radius:14px}a{color:#f0b90b}.warn{color:#f0b90b;max-width:760px;line-height:1.6}</style></head><body>
 <h1>WayangShield</h1><div class="batik"></div>
 <p class="sub">Private payroll intents for archipelago teams on BNB Chain. Like a wayang screen, the audience sees the shadow — never the hand. Amounts and recipients are sealed client-side with AES-GCM-256; only a 32-byte SHA-256 commitment goes onchain on BSC testnet (contract <code>0x4F305D8A01B27b299Ad0E32f41be33B769065A15</code>). No server ever sees the plaintext.</p>
+<p class="sub"><b>Try it (no wallet needed):</b> 1) Seal intent → 2) Reveal locally, or Export note + key → 3) paste the export into "Open an exported note" and click Open. To commit onchain you need a browser wallet on BSC testnet (chain 97) with a little tBNB for gas.</p>
+<p class="sub"><b>Honest limits:</b> testnet only · anchors intent, does not move BNB · the exported key must reach the recipient over a secure channel · payer, timing and count stay public. Intent privacy, not anonymity.</p>
+<p class="sub">Contract (BSC testnet): <a href="https://testnet.bscscan.com/address/0x4F305D8A01B27b299Ad0E32f41be33B769065A15">0x4F30…5A15</a> · Sample commit tx: <a href="https://testnet.bscscan.com/tx/0xd7a63b61241526c9d83825599ec8783342a57dac0ecafd2c7d30500ddf15ecbe">0xd7a6…ecbe</a> · <a href="https://github.com/backburner036-prog/wayangshield-bnb-privacy">Source, tests, threat model</a></p>
 <div class="grid">
 <div class="tile"><b>Seal</b><p>AES-GCM-256 in your browser, fresh key + IV per intent, plaintext padded to a fixed 256 bytes so length leaks nothing.</p></div>
 <div class="tile"><b>Commit</b><p>SHA-256 commitment of the ciphertext reveals nothing about amount or recipient, and cannot be guessed from them.</p></div>
@@ -19,6 +22,7 @@
 <button id="commitBtn">Commit onchain (BSC testnet)</button>
 <label>Open an exported note (paste JSON with note + key)<textarea id="importBox" rows="4" placeholder='{"note":{...},"key":"..."}'></textarea></label>
 <button id="openBtn">Open exported note</button>
+<p class="warn">The export contains the key — anyone holding it can open the note. Send it over a secure channel.</p>
 <pre id="o">Ready.</pre></div>
 <script type="module">
 import { sealIntent, openNote, exportKeyBase64Url } from './seal.js';
@@ -49,33 +53,49 @@ document.getElementById('revealBtn').onclick = async () => {
 document.getElementById('exportBtn').onclick = async () => {
   if (!last) { o.textContent = 'Seal an intent first.'; return; }
   const key = await exportKeyBase64Url(last.key);
-  o.textContent = 'Send this to the recipient over a secure channel. Anyone holding it can open the note:\n' +
-    JSON.stringify({ note: last.note, key });
+  o.textContent = JSON.stringify({ note: last.note, key });
 };
 
 document.getElementById('openBtn').onclick = async () => {
   try {
     const { note, key } = JSON.parse(document.getElementById('importBox').value);
     o.textContent = 'opened: ' + JSON.stringify(await openNote(note, key));
-  } catch (e) { o.textContent = 'open failed (wrong key or altered note): ' + e.message; }
+  } catch (e) { o.textContent = 'open failed: ' + e.message; }
+};
+
+const BSC_TESTNET_PARAMS = {
+  chainId: BSC_TESTNET_CHAIN_ID, chainName: 'BSC Testnet',
+  nativeCurrency: { name: 'tBNB', symbol: 'tBNB', decimals: 18 },
+  rpcUrls: ['https://bsc-testnet-dataseed.bnbchain.org'],
+  blockExplorerUrls: ['https://testnet.bscscan.com'],
 };
 
 document.getElementById('commitBtn').onclick = async () => {
   if (!last) { o.textContent = 'Seal an intent first.'; return; }
-  if (/^0x0+$/.test(COMMIT_CONTRACT)) {
-    o.textContent = 'Commit contract not deployed yet — commitment is ready to publish: ' + last.note.commitment;
-    return;
-  }
+  if (/^0x0+$/.test(COMMIT_CONTRACT)) { o.textContent = 'Commit contract not deployed yet — commitment is ready to publish: ' + last.note.commitment; return; }
   if (!window.ethereum) { o.textContent = 'No browser wallet found. Install one and switch to BSC testnet (chain 97).'; return; }
   try {
     const [from] = await window.ethereum.request({ method: 'eth_requestAccounts' });
-    await window.ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: BSC_TESTNET_CHAIN_ID }] });
+    if ((await window.ethereum.request({ method: 'eth_chainId' })) !== BSC_TESTNET_CHAIN_ID) {
+      try {
+        await window.ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: BSC_TESTNET_CHAIN_ID }] });
+      } catch (e) {
+        if ((e.code ?? e.data?.originalError?.code) !== 4902) throw e;
+        await window.ethereum.request({ method: 'wallet_addEthereumChain', params: [BSC_TESTNET_PARAMS] });
+      }
+    }
+    if ((await window.ethereum.request({ method: 'eth_chainId' })) !== BSC_TESTNET_CHAIN_ID) {
+      o.textContent = 'Wallet is not on BSC testnet (chain 97). Switch network and try again — nothing was sent.';
+      return;
+    }
+    if (BigInt(await window.ethereum.request({ method: 'eth_getBalance', params: [from, 'latest'] })) === 0n) {
+      o.textContent = 'This wallet has 0 tBNB. Commit needs a little gas on BSC testnet — get tBNB from a faucet, then try again.';
+      return;
+    }
     const data = COMMIT_SELECTOR + last.note.commitment.slice(2);
-    const tx = await window.ethereum.request({
-      method: 'eth_sendTransaction',
-      params: [{ from, to: COMMIT_CONTRACT, data }],
-    });
-    o.textContent = 'commitment published, tx: https://testnet.bscscan.com/tx/' + tx;
+    const tx = await window.ethereum.request({ method: 'eth_sendTransaction', params: [{ from, to: COMMIT_CONTRACT, data }] });
+    o.textContent = 'commitment tx submitted (not yet confirmed): https://testnet.bscscan.com/tx/' + tx +
+      '\nWait for Status: Success on BscScan.';
   } catch (e) { o.textContent = 'commit failed: ' + e.message; }
 };
 </script></body></html>

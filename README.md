@@ -1,15 +1,15 @@
-# WayangShield — Private Payroll on BNB Chain
+# WayangShield — Private Payroll Intents on BNB Chain (Testnet)
 
 Like a wayang screen, the audience sees the shadow — never the hand.
 
-WayangShield seals payroll intents (recipient, amount, route memo) client-side with AES-GCM-256, a fresh key and IV per intent, and the plaintext padded to a fixed 256 bytes so ciphertext length leaks neither the amount's digit count nor the route. Only a 32-byte SHA-256 commitment of the ciphertext is meant to go onchain on BNB Chain; the amount, recipient, and memo stay in the browser. No server sees plaintext.
+WayangShield seals payroll intents (recipient, amount, route memo) client-side with AES-GCM-256, a fresh key and IV per intent, and the plaintext padded to a fixed 256 bytes so ciphertext length leaks neither the amount's digit count nor the route. Only a 32-byte SHA-256 commitment of the ciphertext goes onchain — live today on BNB Chain testnet; the amount, recipient, and memo stay in the browser. No server sees plaintext.
 
 ## What's real / roadmap
 
 Real today, in this repo:
 
 - `seal.js` — seal/open core shared by the page and the tests: AES-GCM-256, fixed-length padding, `SHA-256(ciphertext)` commitment, commitment verification, key export/import so a recipient holding the exported key can open the note offchain.
-- `index.html` — seal, reveal locally, export note + key for a recipient, open an exported note, and a "Commit onchain" button wired for BSC testnet (chain 97) once the contract address is set.
+- `index.html` — seal, reveal locally, export note + key for a recipient, open an exported note, and a "Commit onchain (BSC testnet)" button wired to the deployed contract on chain 97 (see Deployment).
 - `contracts/WayangShieldCommit.sol` — minimal `commit(bytes32)` registry with a `Committed` event; `scripts/deploy-testnet.mjs` deploys it and publishes a sample commitment from a disposable testnet wallet.
 - `test.mjs` — tests the shipped `seal.js`, including negative tests (wrong key, tampered ciphertext, rehashed tamper, oversized intent).
 
@@ -35,6 +35,8 @@ To deploy: fund a disposable testnet wallet with tBNB from a faucet, then
 What the chain (and anyone watching it) learns from a commitment tx: the payer address, the timestamp, the number of commitments, and 32 bytes that reveal nothing about recipient, amount, or memo. Because every intent gets a fresh 256-bit key, the commitment cannot be brute-forced from a guessable salary or a known address — hashing the ciphertext, not the plaintext, is the point.
 
 What stays private: recipient, amount, memo, and the key, as long as the note + key are shared over a secure channel and the browser is not compromised. Whoever holds the exported key can open the note; there is no revocation. Padding fixes ciphertext length, but timing and count of commitments are still public metadata — a payer committing exactly on payday still shows a rhythm. This is intent privacy, not anonymity: it does not hide that a payer published commitments, and it does not execute or hide the eventual payment itself.
+
+Three more limits, stated plainly. (1) `commit` is permissionless: anyone can commit any 32-byte value, and the contract records `msg.sender` as the payer without checking that this sender sealed anything — a front-runner can copy a pending commitment from the mempool and commit it first, becoming the recorded payer. Binding the commitment to the payer (hashing the sender address into it, or an EIP-712 signature) is roadmap. (2) The recipient address is encrypted data only — the key is not bound to it, so "recipient" means "whoever holds the key" until key wrapping ships. (3) The export bundles note and key in one JSON object; sending them over two separate channels is safer. The Commit button returns a transaction hash as soon as the wallet accepts it — confirmation is visible on BscScan, not in the page.
 
 ## Run
 

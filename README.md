@@ -53,3 +53,5 @@ Open `index.html` via any static server (ES modules need http(s), not `file://`)
 ## Built for
 
 BNB Chain Privacy Hackathon ($65,000, deadline 16 Jan 2027 11:00 WIB). Nusantara identity: wayang screen metaphor, batik strip, archipelago payroll routes (Jakarta→Surabaya, Makassar→Jayapura).
+
+**Docs:** [Development guide](docs/DEVELOPMENT.md)

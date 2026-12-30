@@ -1,5 +1,7 @@
 # WayangShield — Private Payroll Intents on BNB Chain (Testnet)
 
+[![Deploy GitHub Pages](https://github.com/backburner036-prog/wayangshield-bnb-privacy/actions/workflows/pages.yml/badge.svg)](https://github.com/backburner036-prog/wayangshield-bnb-privacy/actions/workflows/pages.yml)
+
 Like a wayang screen, the audience sees the shadow — never the hand.
 
 WayangShield seals payroll intents (recipient, amount, route memo) client-side with AES-GCM-256, a fresh key and IV per intent, and the plaintext padded to a fixed 256 bytes so ciphertext length leaks neither the amount's digit count nor the route. Only a 32-byte SHA-256 commitment of the ciphertext goes onchain — live today on BNB Chain testnet; the amount, recipient, and memo stay in the browser. No server sees plaintext.
